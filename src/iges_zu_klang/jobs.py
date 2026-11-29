@@ -76,12 +76,15 @@ def start_run(
 
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
-    command = [
-        sys.executable,
-        "-m",
-        "iges_zu_klang.cli",
-        "run",
-    ]
+    if getattr(sys, "frozen", False):
+        # In der EXE ist sys.executable die EXE selbst. Der Launcher muss
+        # deshalb per Env-Var in den CLI-Modus geschaltet werden, sonst
+        # startet sich die Streamlit-App endlos selbst neu.
+        env["KLANGKULISSE_MODE"] = "cli"
+        env["IGES_ZU_KLANG_ROOT"] = str(project_root())
+        command = [sys.executable, "run"]
+    else:
+        command = [sys.executable, "-m", "iges_zu_klang.cli", "run"]
     if config_path:
         command += ["--config", config_path]
     command += ["--geom", str(geom_path)]

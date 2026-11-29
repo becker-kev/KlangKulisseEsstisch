@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1 — Windows-EXE Build korrigiert
+
+- Fix: `app.py` wird jetzt ins Bundle aufgenommen — vorher startete die EXE
+  mit „Datei nicht gefunden".
+- Fix: Der Rechnungs-Subprozess ruft in der EXE jetzt die CLI desselben
+  Programms auf (Modus `cli`) statt `sys.executable -m ...`; das hatte die
+  Streamlit-App endlos neu gestartet.
+- Fix: Config, Netze und Ergebnisse liegen dauerhaft unter
+  `%LOCALAPPDATA%\KlangKulisseEsstisch` statt im temporären Bundle-Ordner.
+- Der Browser öffnet jetzt automatisch (`--server.headless=false`).
+
 ## 0.8.0 — Windows-EXE Build
 
 - Neu: `scripts/launcher.py` startet die Streamlit-App aus einem PyInstaller-Bundle.

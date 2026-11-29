@@ -31,15 +31,17 @@ jobs:
           --onefile
           --console
           --name KlangKulisseEsstisch
+          --add-data "app.py;."
           --add-data "config;config"
           --add-data "assets;assets"
+          --paths src
           --collect-all streamlit
           --collect-all iges_zu_klang
+          --collect-all meshio
           --hidden-import gmsh
           --hidden-import bempp_cl
           --hidden-import numba
           --hidden-import skfem
-          --hidden-import scikit_fem
           scripts/launcher.py
 
       - name: Upload artifact

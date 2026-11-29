@@ -133,15 +133,21 @@ Das Git-Repository enthält einen GitHub-Actions-Workflow
 3. Nach dem Lauf das Artefakt `KlangKulisseEsstisch-windows` herunterladen,
    die ZIP entpacken und `KlangKulisseEsstisch.exe` doppelklicken.
 
-Die EXE startet Streamlit direkt; `config/` und `assets/mesh/` sind eingebettet,
-`outputs/` wird beim ersten Lauf erzeugt. **Hinweise:**
+Die EXE startet Streamlit direkt und öffnet den Browser. `config/` und
+`assets/mesh/` sind eingebettet und werden beim ersten Start in den
+Datenordner `%LOCALAPPDATA%\KlangKulisseEsstisch` kopiert. Dort liegen auch
+`outputs/` und `run.log` — sie bleiben nach dem Beenden erhalten. **Hinweise:**
 
 - Die EXE ist gross (mehrere hundert MB) und braucht beim Start einige Sekunden
   zum Entpacken (PyInstaller `--onefile`).
+- Bestehende Dateien im Datenordner werden nicht überschrieben (z. B. eigene
+  Config-Änderungen). Zum Zurücksetzen den Ordner löschen.
 - Der optionale CalculiX-Pfad (`contact.mode: calculix`, AP-08) ist **nicht**
   enthalten; der Default-Halbsinuspuls funktioniert.
 - Windows-EXEs können nicht unter Linux gebaut werden — dafür ist der
   Windows-Runner in GitHub Actions zuständig.
+- Die EXE ist nicht signiert. Falls SmartScreen warnt: „Weitere Informationen"
+  → „Trotzdem ausführen".
 
 Lokal auf einem Windows-Rechner ginge derselbe Build mit:
 
@@ -149,7 +155,7 @@ Lokal auf einem Windows-Rechner ginge derselbe Build mit:
 uv python install 3.12
 uv sync --python 3.12
 uv pip install pyinstaller pyinstaller-hooks-contrib
-uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEsstisch --add-data "config;config" --add-data "assets;assets" --collect-all streamlit --collect-all iges_zu_klang --hidden-import gmsh --hidden-import bempp_cl --hidden-import numba --hidden-import skfem --hidden-import scikit_fem scripts/launcher.py
+uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEsstisch --add-data "app.py;." --add-data "config;config" --add-data "assets;assets" --paths src --collect-all streamlit --collect-all iges_zu_klang --collect-all meshio --hidden-import gmsh --hidden-import bempp_cl --hidden-import numba --hidden-import skfem scripts/launcher.py
 ```
 
 ## Visualisierung (direkt aus den Meshs)
