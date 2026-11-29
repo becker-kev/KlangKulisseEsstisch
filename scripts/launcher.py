@@ -18,11 +18,13 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
 import sys
 from pathlib import Path
 
 MODE_ENV = "KLANGKULISSE_MODE"
 ROOT_ENV = "IGES_ZU_KLANG_ROOT"
+DEV_MODE_ENV = "STREAMLIT_GLOBAL_DEVELOPMENT_MODE"
 DATA_DIR_NAME = "KlangKulisseEsstisch"
 
 
@@ -66,11 +68,22 @@ def _prepare_data_root(bundle: Path, root: Path) -> None:
                 shutil.copy2(path, target)
 
 
+def _free_port() -> int:
+    """Port suchen, auf den der Browser wirklich zugreifen kann."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("", 0))
+        return int(sock.getsockname()[1])
+
+
 def main() -> int:
     bundle = _bundle_root()
     root = _data_root(bundle)
     _prepare_data_root(bundle, root)
     os.environ[ROOT_ENV] = str(root)
+    # Im Bundle liegt streamlit nicht in site-packages; ohne diese Variable
+    # denkt Streamlit, es laufe im Dev-Modus und oeffnet Port 3000 (Vite),
+    # wo kein Server lauscht -> "Verbindung verweigert".
+    os.environ[DEV_MODE_ENV] = "false"
 
     if os.environ.get(MODE_ENV, "app").lower() == "cli":
         # Die EXE wird von jobs.py mit "run ..." aufgerufen. Kein Streamlit-Start.
@@ -87,11 +100,15 @@ def main() -> int:
         raise FileNotFoundError(
             f"app.py fehlt im Bundle ({app}). Der Build muss app.py mit --add-data einbetten."
         )
+    port = _free_port()
     sys.argv = [
         "streamlit",
         "run",
         str(app),
         "--server.headless=false",
+        f"--server.port={port}",
+        f"--browser.serverPort={port}",
+        "--global.developmentMode=false",
         "--browser.gatherUsageStats=false",
         "--theme.base=light",
     ]

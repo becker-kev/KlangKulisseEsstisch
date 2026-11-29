@@ -10,6 +10,10 @@
 - Fix: Config, Netze und Ergebnisse liegen dauerhaft unter
   `%LOCALAPPDATA%\KlangKulisseEsstisch` statt im temporären Bundle-Ordner.
 - Der Browser öffnet jetzt automatisch (`--server.headless=false`).
+- Fix: Im Bundle wurde `global.developmentMode` fälschlich als `true`
+  erkannt; der Browser öffnete Port 3000 (Vite) statt des echten
+  Streamlit-Servers → „Verbindung verweigert". Jetzt explizit `false` und
+  ein freier Port für Server und Browser.
 
 ## 0.8.0 — Windows-EXE Build
 
