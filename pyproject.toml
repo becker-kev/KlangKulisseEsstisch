@@ -1,0 +1,53 @@
+[project]
+name = "iges-zu-klang"
+version = "0.1.0"
+description = "Open-Source-Workflow: vom IGES-Modell zur WAV (Akustiksimulation Teller/Messer)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "gmsh>=4.13",
+    "PyYAML>=6.0",
+    "bempp-cl>=0.4.2",
+    "pygccx @ git+https://github.com/calculix/pygccx.git@83b9d16fa5ffa5443e5ce1463ccf1ebe4671f0e8",
+    "scikit-fem>=12.0.2",
+    "meshio>=5.3.5",
+    "streamlit>=1.67.0",
+    "plotly>=7.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+viz = [
+    "matplotlib>=3.11.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+include = ["src/iges_zu_klang", "config", "assets"]
+sources = ["src"]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: Integrationstests mit CalculiX/BEM (langsam, externe Solver noetig)",
+]
+addopts = "-ra -m 'not slow'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[project.scripts]
+iges-zu-klang = "iges_zu_klang.cli:main"

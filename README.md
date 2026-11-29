@@ -1,0 +1,179 @@
+# iges-zu-klang
+
+Akustiksimulation „Teller und Löffel": vom Mesh zur WAV.
+
+> **Hinweis:** Der Workflow ist aktuell auf **Mesh-Input umgestellt**. IGES/STEP werden vorerst nicht mehr unterstützt.
+
+Plan und Arbeitspakete: [`Projektplan_Vom_IGES-Modell_zum_Klang.md`](Projektplan_Vom_IGES-Modell_zum_Klang.md)
+
+Detaillierte Ablauf-Dokumentation: [`docs/ablauf/README.md`](docs/ablauf/README.md)
+
+> **Naming:** Im Code und in der Config heisst der zweite Körper aus
+> Kompatibilitätsgründen weiterhin `messer` (z. B. `geometry.messer`,
+> `modal_messer.npz`); in Oberfläche und Prosa wird er „Löffel" genannt
+> (`loeffel_*` im Placement). Die Schlüssel bleiben stabil, damit bestehende
+> Artefakte und Konfigurationen weiterlesbar sind.
+
+## Setup (uv)
+
+```bash
+uv sync
+uv run iges-zu-klang run     # Rechnung -> outputs/mvp/mvp_plate.wav
+uv run pytest -q             # schnelle Unit-/Smoke-Tests
+uv run pytest -m slow -q     # zusätzlich der langsame End-to-End-Lauf
+```
+
+## Die Eingangsdaten
+
+Zwei Gmsh-Meshs, je ein Körper, beide mit benannten Physical Groups:
+
+| Datei | Inhalt |
+|---|---|
+| `assets/mesh/teller.msh` | 4.536 C3D10-Volumenelemente, 3.112 Oberflächendreiecke |
+| `assets/mesh/loeffel.msh` | Laffe (hohl) + verjüngter Stiel, 1.286 Oberflächendreiecke |
+
+Groups: `SOLID_TELLER`, `FIX_TELLER`, `ACOUSTIC_TELLER`, `SOLID_LOEFFEL`, `FIX_LOEFFEL`, `ACOUSTIC_LOEFFEL`.
+
+Erzeugt werden sie mit:
+
+```bash
+uv run python scripts/create_mesh.py
+```
+
+**Wichtig:** Es sind exakt diese `.msh`-Dateien, die gerechnet und visualisiert werden — keine Zwischenkonvertierung, kein separates Remeshing.
+
+### Realistischer Teller (21 cm)
+
+Aus deinem Scan und dem Seitenfoto wurde ein zweites Teller-Mesh erzeugt:
+`assets/mesh/teller_real.msh` mit **Radius 0,105 m**, flacher Mulde,
+hochgezogenem Lippenrand und Fussring (0,056–0,067 m). Es hat 9.065
+Volumenelemente und 6.000 akustische Dreiecke. Die zugehörige Konfiguration
+ist `config/config_real.yaml` (Output nach `outputs/real_plate/`):
+
+```bash
+uv run python scripts/create_mesh.py --real-teller
+uv run iges-zu-klang run --config config/config_real.yaml
+```
+
+Damit rechnet die Modalanalyse mit der **echten Tellergrösse** statt des
+idealisierten 13-cm-Modells. Als Material ist **Porzellan** hinterlegt
+(ρ = 2400 kg/m³, E = 70 GPa, ν = 0,22 — typische Annahmen, keine Messwerte).
+Die ersten Moden liegen bei **358,6 / 440,5 / 440,6 / 731,9 Hz** (statt 324,
+408, 408, 491 Hz im flachen 13-cm-Modell). Für den 21-cm-Teller werden jetzt
+**42 Moden** berechnet (bis 7,84 kHz; die 43. liegt bei 8,6 kHz und damit über
+dem 8-kHz-Bandlimit), der Löffel bleibt bei 24 Moden (bis 29 kHz). Der BEM-Lauf
+ergibt am Mikrofon **1,953 Pa Spitze / 0,154 Pa RMS**; der WAV-Gain wurde für
+dieses Szenario auf 0,5 gesenkt (0 geclippte Samples).
+Diese Pegel sind weiterhin **modellhaft und unkalibriert** — der Vergleich mit
+der Realaufnahme (AP-12) steht noch aus. Die Punktwolken aus Scaniverse
+(`*.ply`) dienen nur als Form-/Massstabsreferenz; sie enthalten keine Dreiecke
+und keine zuverlässige Höheninformation.
+
+## Interaktive Szenen-App (Streamlit)
+
+```bash
+uv run streamlit run app.py
+```
+
+Oben in der Sidebar wählst du unter **„Teller-Modell"** zwischen dem
+idealisierten 13-cm-Netz und dem realistischen 21-cm-Teller aus Scan/Foto.
+Beim Wechsel werden die Netze neu geladen und alte Ergebnisse verworfen;
+der Rechen-Button startet die Pipeline anschliessend mit genau dieser
+Konfiguration (`--config config/config_real.yaml`).
+
+Die App zeigt Teller und Löffel aus ihren **jeweiligen lokalen Koordinatensystemen**
+in einer 3D-Szene. Der Teller wird automatisch auf die globale `z=0`-Ebene
+gestellt; der Löffel findet seinen Kontaktpunkt auf der **echten** Teller-
+oberfläche (auch bei erhöhtem Rand). Parametern in der Sidebar:
+
+- Anschlagradius und -winkel (Default: Mitte des Tellers),
+- Löffel-Rotation X/Y/Z,
+- Spalt,
+- Auswahl, welcher Tellerrand auf `z=0` steht.
+
+Kamera: Ziehen = drehen, Scrollen = zoomen, Rechtsziehen = pan; die Ansicht startet
+schräg von oben. Beim Umstellen von Parametern bleibt die gedrehte Kamera erhalten
+(`uirevision` + stabiler Chart-Key). Teller und Löffel werden deckend und weich
+schattiert gezeichnet, damit keine inneren Flächen durchscheinen (dunkle Flecken)
+und der Fussring nicht von oben sichtbar ist. Mit **„Nur Drahtgitter"** werden
+stattdessen nur die Dreieckskanten des Netzes angezeigt — ohne gefüllte Flächen.
+
+Die **modale Anregung `wₘ`** wird direkt im Hauptbereich als zwei Balkendiagramme
+(Teller/Löffel) angezeigt — nicht mehr versteckt in einem Expander. Für die
+Vorschau wird die Verschiebung des nächstgelegenen FEM-Knotens verwendet
+(KDTree); die Akustik selbst nutzt weiterhin die genaue lineare 3D-Interpolation.
+
+Mit **„Rechnen (Moden + BEM)"** wird die volle Kette gestartet — und zwar genau
+mit dem Kontaktpunkt und dem Placement, die der Szenen-Kontaktfinder bestimmt
+hat (nicht mehr mit den hart codierten Werten aus der Config). Die Pipeline läuft
+dafür in einem **separaten Subprozess** (`src/iges_zu_klang/jobs.py`); die
+Streamlit-Oberfläche pollt dessen Log und zeigt während der mehreren Minuten
+dauerhaft „RECHNUNG LÄUFT" samt aktuellem AP-Schritt und Laufzeit. Die Oberfläche
+bleibt bedienbar, ein zweiter Lauf ist gesperrt und kann abgebrochen werden.
+Danach zeigt die App Druckspitze, Impuls, Modenzahl, die WAV-Datei und
+`run_summary.json`. Ändert man Parameter nach dem Rechnen, erscheint ein Hinweis
+zum erneuten Rechnen.
+
+Fehlen die Modendateien (z. B. nach einem frischen Clone, weil `outputs/`
+gitignoriert ist), erklärt die App das ausdrücklich und verweist auf den
+Rechen-Button, statt still leere Tabellen zu zeigen.
+
+Damit das in Streamlit funktioniert, lesen `scene.py` und `mesh_input.py` die
+`.msh`-Dateien über **meshio** statt über Gmsh (`signal.signal()` scheitert in
+Worker-Threads).
+
+## Visualisierung (direkt aus den Meshs)
+
+```bash
+uv run python scripts/visualize_mesh.py
+```
+
+Erzeugt in `assets/mesh_visualization/`:
+
+- `teller.html`, `loeffel.html`, `szenario.html` — interaktiv (Plotly, im Browser drehen/zoomen)
+- `loeffel_draufsicht.html`, `szenario_draufsicht.html` — Draufsicht
+- passende `.png`-Dateien mit geglätteter Schattierung
+
+## Ablauf des Laufs
+
+1. **AP-00** Konfiguration laden (`config/config.yaml`, `config/materials.yaml`)
+2. **AP-01/03/04** `mesh_input.build_acoustic_surfaces()` liest beide `.msh` und erzeugt die akustischen Flächennetze
+3. **AP-05/06** scikit-fem rechnet **24 massennormierte Moden** pro Körper auf genau denselben Netzen (C3D10/P2, `eigsh`); Teller **elastisch auf dem Fußring gelagert**, höher frequent gedämpft. Die Moden werden kompakt als `modal_*.npz` plus kleine JSON-Zusammenfassung gespeichert.
+4. **AP-07** Halbsinuskraftpuls (J = 1 mN·s, τ = 0,15 ms in der Mitte, kürzer nahe Rand)
+5. **AP-09/10** bempp-cl BEM auf beiden Körpern in einem Außenraum (72 Stützstellen)
+6. **AP-11** WAV-Export mit gemeinsamem Gain (0,9)
+
+Aktuelle Ergebnisse (letzter Referenzlauf):
+
+- Teller (erste 8): 323,8; 407,5; 407,7; 491,1; 494,8; 500,1; 533,7; 540,9 Hz (… bis 2.163 Hz)
+- Löffel (erste 8): 81,3; 193,9; 778,8; 879,8; 1783,9; 2374,6; 4597,6; 5319,3 Hz (… bis 29.301 Hz)
+- 4.536 + 1.755 Volumenelemente, 3.112 + 1.286 = 4.398 BEM-Elemente
+- Placement: Laffe 0,5 mm über der Telleroberseite (`geometry.placement`)
+- Druck am Mikrofon: Spitze 0,4518 Pa, RMS 0,04606 Pa
+- `mvp_plate.wav`: 48 kHz, 16 Bit, 0,30 s, Gain 0,9, Peak ≈ −7,8 dBFS, 0 geclippte Samples
+
+Hinweis: `pressure.npz['spectrum']` ist das **diskrete** NumPy-`rfft` (Pa), nicht
+Pa/Hz; die Ruecktransformation mit `irfft` ist damit konsistent. Das BEM-Spektrum
+ist auf 8 kHz bandbegrenzt und ab 6,8 kHz weich ausgeblendet. Der absolute Pegel
+ist modellhaft und nicht kalibriert (siehe `config/assumptions.md`).
+
+## Solver-Abhängigkeiten
+
+Die **Modalanalyse (AP-05/06) läuft komplett in Python** mit `scikit-fem` und
+`scipy.sparse.linalg.eigsh`; `ccx` wird dafür nicht mehr benötigt. Die
+Frequenzen stimmen mit den vorherigen CalculiX-Werten auf < 1 % überein
+(`pytest -m slow`).
+
+`ccx` in `.calculix/bin/ccx` wird nur noch für den optionalen, experimentellen
+AP-08-Kontaktpfad benötigt (`contact.mode: calculix`). `pygccx` bleibt dafür
+als Abhängigkeit installiert.
+
+## Offene Punkte
+
+- AP-08 (dynamische Kontaktrechnung): Input-Deck und Konfiguration korrigiert, aber weiterhin experimentell → Default bleibt Halbsinus.
+- AP-12 (Messkampagne/Kalibrierung) fehlt; Dämpfung, Kontakt und Pegel bleiben Annahmen.
+- Placement des Löffels relativ zum Teller steht in `config/config.yaml` (`geometry.placement`, 0,5 mm Spalt).
+
+## Hinweis zu Gmsh unter Fedora
+
+Das Python-Paket `gmsh` braucht `libGLU.so.1`. Eine lokale Kopie liegt in `.local-libs/`; `src/iges_zu_klang/gmsh_compat.py` lädt sie vor dem Import.

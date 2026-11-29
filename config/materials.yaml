@@ -1,0 +1,12 @@
+# AP-00: Materialkatalog (Annahmen, wenn nicht gemessen)
+teller:
+  material: porzellan_annahme
+  density_kg_m3: 2400.0
+  youngs_modulus_pa: 7.0e10
+  poisson_ratio: 0.22
+
+messer:
+  material: stahl_annahme
+  density_kg_m3: 7850.0
+  youngs_modulus_pa: 2.0e11
+  poisson_ratio: 0.30

@@ -1,0 +1,86 @@
+# Realistischer Teller (21 cm, Mulde, Lippenrand, Fussring).
+# Start: uv run iges-zu-klang run --config config/config_real.yaml
+# AP-00: zentrale Konfiguration. Einheiten durchgaengig SI.
+version: 1
+case: teller_messer_mvp
+
+geometry:
+  mesh:
+    teller: assets/mesh/teller_real.msh
+    loeffel: assets/mesh/loeffel.msh
+  # Szenario-Groessen (aus den Netzen bekannt, fuer Auswertung/Placement)
+  plate:
+    radius_m: 0.105
+    thickness_m: 0.0020
+    contact_radius_m: 0.0   # 0 = Mitte; die App startet mit diesem Wert
+    contact_angle_deg: 0.0
+  # Elastische Lagerung des Tellers auf dem Fussring (statt starrer Einspannung).
+  support:
+    inner_radius_m: 0.056
+    outer_radius_m: 0.067
+    vertical_stiffness_n_per_m: 2.0e7   # Gesamtsteifigkeit, auf alle Ringknoten verteilt
+    horizontal_stiffness_fraction: 0.1  # Reibung/Querfuehrung, deutlich weicher
+  # Vereinfachte Messer-Geometrie fuer AP-08 (dynamischer Kontakt).
+  # Die akustische Rechnung nutzt weiterhin das Loeffel-Mesh.
+  messer:
+    bowl_a_m: 0.026
+    bowl_b_m: 0.017
+    bowl_c_m: 0.0065
+    gap_m: 0.0005
+    blade_length_m: 0.100
+    blade_width_m: 0.018
+    blade_thickness_m: 0.0015
+    handle_length_m: 0.090
+    handle_width_m: 0.024
+    handle_height_m: 0.008
+  # Fallback-/Dokumentationswert. Die Szene berechnet die Translation aus dem
+  # tatsaechlichen Kontaktpunkt (Laffe tiefster Punkt + 0,5 mm Spalt); die
+  # Rotation wird von hier uebernommen.
+  # z = plate.thickness_m/2 + messer.gap_m + messer.bowl_c_m = 0.008 m
+  placement:
+    loeffel_translation_m: [0.0, 0.0, 0.008]
+    loeffel_rotation_deg: [0.0, 0.0, 0.0]
+
+acoustics:
+  microphone:
+    position_m: [0.35, -0.25, 0.40]
+  c0_m_s: 343.0
+  rho0_kg_m3: 1.204
+  f_max_hz: 8000.0
+  taper_fraction: 0.85
+  max_points: 400
+  backend: bempp  # bempp | rayleigh
+
+  bem:
+    n_frequencies: 72
+    stabilization: 0.005
+
+simulation:
+  sample_rate_hz: 48000
+  duration_s: 0.30
+
+modal:
+  source: scikit_fem  # scikit_fem | surrogate
+  n_modes: 24
+  # Der 21-cm-Teller hat bis 8 kHz 42 Moden (die 43. liegt bei 8,6 kHz).
+  # Der Löffel ist mit 24 Moden bereits bis 29 kHz abgedeckt.
+  n_modes_teller: 42
+  damping_ratio: 0.004  # Grunddämpfung; höhere Moden werden stärker gedämpft
+  eff_modal_mass_fraction: 0.5
+
+contact:
+  mode: analytic_pulse  # analytic_pulse | calculix
+  impulse_Ns: 0.001      # 1 mN*s
+  pulse_duration_s: 0.00015
+  pulse_offset_s: 0.001
+  impact_velocity_m_s: 0.05
+  contact_duration_s: 0.0005
+
+export:
+  # Gemeinsamer, fixer Abhoer-Gain fuer alle Varianten (keine Einzelnormalisierung).
+  # Der modellhafte Schalldruck steht unveraendert in pressure.npz / Pa.
+  # 0.9 * 0.452 Pa Peak ergibt ca. -7.8 dBFS und keine geclippten Samples.
+  gain: 0.45  # 0.45 * 2.06 Pa Peak ≈ -6.7 dBFS, keine geclippten Samples
+  wav_filename: mvp_plate.wav
+
+output_dir: outputs/real_plate
