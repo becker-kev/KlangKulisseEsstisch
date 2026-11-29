@@ -122,6 +122,36 @@ Damit das in Streamlit funktioniert, lesen `scene.py` und `mesh_input.py` die
 `.msh`-Dateien über **meshio** statt über Gmsh (`signal.signal()` scheitert in
 Worker-Threads).
 
+## Als einzelne Windows-EXE bauen
+
+Das Git-Repository enthält einen GitHub-Actions-Workflow
+`.github/workflows/build-windows.yml`, der auf `windows-latest` eine
+**Einzeldatei-EXE** erzeugt:
+
+1. Änderungen nach GitHub pushen.
+2. In GitHub unter **Actions → „Build Windows EXE" → Run workflow** klicken.
+3. Nach dem Lauf das Artefakt `KlangKulisseEsstisch-windows` herunterladen,
+   die ZIP entpacken und `KlangKulisseEsstisch.exe` doppelklicken.
+
+Die EXE startet Streamlit direkt; `config/` und `assets/mesh/` sind eingebettet,
+`outputs/` wird beim ersten Lauf erzeugt. **Hinweise:**
+
+- Die EXE ist gross (mehrere hundert MB) und braucht beim Start einige Sekunden
+  zum Entpacken (PyInstaller `--onefile`).
+- Der optionale CalculiX-Pfad (`contact.mode: calculix`, AP-08) ist **nicht**
+  enthalten; der Default-Halbsinuspuls funktioniert.
+- Windows-EXEs können nicht unter Linux gebaut werden — dafür ist der
+  Windows-Runner in GitHub Actions zuständig.
+
+Lokal auf einem Windows-Rechner ginge derselbe Build mit:
+
+```powershell
+uv python install 3.12
+uv sync --python 3.12
+uv pip install pyinstaller pyinstaller-hooks-contrib
+uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEsstisch --add-data "config;config" --add-data "assets;assets" --collect-all streamlit --collect-all iges_zu_klang --hidden-import gmsh --hidden-import bempp_cl --hidden-import numba --hidden-import skfem --hidden-import scikit_fem scripts/launcher.py
+```
+
 ## Visualisierung (direkt aus den Meshs)
 
 ```bash

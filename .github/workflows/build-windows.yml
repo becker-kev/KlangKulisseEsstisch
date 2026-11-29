@@ -1,0 +1,50 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install project and PyInstaller
+        run: |
+          uv python install 3.12
+          uv sync --python 3.12
+          uv pip install pyinstaller pyinstaller-hooks-contrib
+
+      - name: Build one-file executable
+        run: >
+          uv run pyinstaller
+          --clean
+          --noconfirm
+          --onefile
+          --console
+          --name KlangKulisseEsstisch
+          --add-data "config;config"
+          --add-data "assets;assets"
+          --collect-all streamlit
+          --collect-all iges_zu_klang
+          --hidden-import gmsh
+          --hidden-import bempp_cl
+          --hidden-import numba
+          --hidden-import skfem
+          --hidden-import scikit_fem
+          scripts/launcher.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KlangKulisseEsstisch-windows
+          path: dist/KlangKulisseEsstisch.exe
+          if-no-files-found: error

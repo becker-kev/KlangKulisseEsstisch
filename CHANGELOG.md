@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — Windows-EXE Build
+
+- Neu: `scripts/launcher.py` startet die Streamlit-App aus einem PyInstaller-Bundle.
+- Neu: `.github/workflows/build-windows.yml` baut auf `windows-latest` eine
+  Einzeldatei-EXE (`KlangKulisseEsstisch.exe`) als Actions-Artefakt.
+- README: Anleitung für GitHub-Actions-Build und lokalen Windows-Build.
+- Hinweis: Der optionale CalculiX-AP-08-Pfad ist in der EXE nicht enthalten.
+
 ## 0.7.0 — Realistisches Teller-Mesh aus Scan/Foto
 
 - Neu: `assets/mesh/teller_real.msh` (21 cm Durchmesser, flache Mulde,
