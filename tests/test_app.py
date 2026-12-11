@@ -1,4 +1,4 @@
-"""Regressionstests fuer die Streamlit-App (modale Gewichte und Status)."""
+"""Regression tests for the Streamlit app (modal weights and status)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from iges_zu_klang import frontend
+from klangkulisse.app import frontend
 
 
 class _FakeJob:
@@ -25,10 +25,10 @@ class _FakeJob:
         return 12.0
 
     def current_step(self) -> str:
-        return "[AP-05/06] teller: 323 Hz"
+        return "[modes] teller: 323 Hz"
 
     def log_tail(self, lines: int = 12) -> str:
-        return "[AP-05/06] teller: 323 Hz"
+        return "[modes] teller: 323 Hz"
 
     def stop(self) -> None:
         self._running = False

@@ -1,9 +1,9 @@
-"""Streamlit-Einstiegspunkt: interaktive Teller-Löffel-Szene.
+"""Streamlit entry point: interactive plate-and-spoon scene.
 
 Start:
     uv run streamlit run app.py
 """
 
-from iges_zu_klang.frontend import main
+from klangkulisse.app.frontend import main
 
 main()

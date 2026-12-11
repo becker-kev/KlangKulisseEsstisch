@@ -1,4 +1,4 @@
-"""Smoke-Tests fuer den ersten MVP (schnelle Tests ohne Solver)."""
+"""Smoke tests for the first MVP (fast tests without a solver)."""
 
 import json
 import wave
@@ -7,8 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from iges_zu_klang import contact, mesh_input
-from iges_zu_klang.config import ROOT, load_config, load_materials, output_path
+from klangkulisse.contact import contact
+from klangkulisse.geometry import mesh_input
+from klangkulisse.config import ROOT, load_config, load_materials, output_path
 
 
 def test_config_and_units():
@@ -42,7 +43,7 @@ def test_half_sine_impulse():
 
 @pytest.mark.slow
 def test_end_to_end_wav():
-    from iges_zu_klang.pipeline import run
+    from klangkulisse.pipeline import run
 
     summary = run()
     assert summary["status"] == "ok"

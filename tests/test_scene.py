@@ -1,12 +1,12 @@
-"""Tests fuer die lokale Szenen-Transformation und Kontaktauflösung."""
+"""Tests for the local scene transformation and contact resolution."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from iges_zu_klang.config import load_config
-from iges_zu_klang.scene import Scene, SceneParams, load_scene_surfaces
+from klangkulisse.config import load_config
+from klangkulisse.geometry.scene import Scene, SceneParams, load_scene_surfaces
 
 
 @pytest.fixture(scope="module")
@@ -33,12 +33,12 @@ def test_default_contact_is_bowl_bottom(surfaces):
     scene = Scene(cfg, surfaces, SceneParams(contact_radius_m=0.0))
     scene.resolve()
 
-    # Teller: Oberseite in der Mitte, nach Fussring-Ground bei z = 0.008 m.
+    # Plate: top surface at the center, after foot-ring grounding at z = 0.008 m.
     assert abs(scene.plate_contact[0]) < 1e-4
     assert abs(scene.plate_contact[1]) < 1e-4
     assert scene.plate_contact[2] == pytest.approx(0.008, abs=1e-6)
 
-    # Löffel: tiefster Punkt der Laffe im lokalen Frame.
+    # Spoon: lowest point of the bowl in the local frame.
     np.testing.assert_allclose(
         scene.spoon_contact_local, [0.0, 0.0, -0.0065], atol=1e-4
     )
@@ -68,7 +68,7 @@ def test_rotation_keeps_contact_on_surface(surfaces):
         SceneParams(spoon_rotation_deg=(30.0, 0.0, 0.0), contact_radius_m=0.05),
     )
     scene.resolve()
-    # Der Kontaktpunkt ist ein Mesh-Knoten der Laffe.
+    # The contact point is a mesh node of the bowl.
     distances = np.linalg.norm(surfaces["loeffel"].vertices - scene.spoon_contact_local, axis=1)
     assert distances.min() < 1e-9
     assert np.linalg.norm(scene.spoon_contact_global - scene.plate_contact) == pytest.approx(
@@ -119,7 +119,7 @@ def test_radius_clamp_and_pulse_duration(surfaces):
     scene.resolve()
     radius = float(cfg["geometry"]["plate"]["radius_m"])
     assert scene.contact_radius_effective_m == pytest.approx(radius)
-    assert scene.warning is None  # Rand ist elastisch gelagert, nicht eingespannt
+    assert scene.warning is None  # the rim is elastically supported, not clamped
 
     geom = scene.physics_geom(cfg)
     base_tau = float(cfg["contact"]["pulse_duration_s"])
@@ -131,10 +131,10 @@ def test_figure_has_all_traces(surfaces):
     cfg = load_config()
     scene = Scene(cfg, surfaces, SceneParams())
     fig = scene.figure()
-    assert len(fig.data) == 4  # Teller, Löffel, z=0-Ebene, Kontaktpunkt
+    assert len(fig.data) == 4  # plate, spoon, z=0 plane, contact point
 
-    # Deckend rendern: sonst schimmern die Unterseite/Fussring durch die
-    # Oberseite (dunkle Flecken) und die Ansicht wirkt unbrauchbar.
+    # Render opaquely: otherwise the underside/foot ring shows through the
+    # top surface (dark spots) and the view appears unusable.
     for trace in fig.data[:2]:
         assert trace.type == "mesh3d"
         assert trace.opacity == 1.0
@@ -147,12 +147,12 @@ def test_wireframe_shows_only_line_traces(surfaces):
     scene = Scene(cfg, surfaces, SceneParams())
     fig = scene.figure(wireframe=True)
 
-    assert len(fig.data) == 3  # Teller, Löffel, Kontaktpunkt (keine z=0-Flaeche)
+    assert len(fig.data) == 3  # plate, spoon, contact point (no z=0 surface)
     for trace in fig.data[:2]:
         assert trace.type == "scatter3d"
         assert trace.mode == "lines"
-        # Jedes Dreieck endet mit einem NaN-Punkt, damit keine Querlinien
-        # zwischen benachbarten Dreiecken entstehen.
+        # Each triangle ends with a NaN point so that no cross lines appear
+        # between adjacent triangles.
         assert np.isnan(trace.x).any()
         body = "teller" if trace.name == "Teller" else "loeffel"
         assert len(trace.x) == 5 * len(surfaces[body].triangles)

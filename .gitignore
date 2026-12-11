@@ -11,8 +11,9 @@ __pycache__/
 .calculix/
 .local-libs/
 
-# Generierte Ergebnisse
+# Generierte Ergebnisse (inkl. HTML/PNG-Visualisierungen)
 outputs/
+outputs/visualization/
 *.msh.bak
 
 # Build-Artefakte

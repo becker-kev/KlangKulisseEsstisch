@@ -1,17 +1,16 @@
-"""Einstiegspunkt für die gepackte Windows-EXE.
+"""Entry point for the packaged Windows executable.
 
-Startet die Streamlit-App aus dem PyInstaller-Bundle. Im Normalbetrieb
-(``uv run streamlit run app.py``) wird diese Datei nicht benötigt.
+Starts the Streamlit app from the PyInstaller bundle. In normal operation
+(``uv run streamlit run app.py``) this file is not needed.
 
-In der EXE gibt es zwei Modi (Umgebungsvariable ``KLANGKULISSE_MODE``):
+In the executable there are two modes (environment variable ``KLANGKULISSE_MODE``):
 
-* ``app`` (Default): Streamlit-Oberfläche starten.
-* ``cli``: Die Pipeline als Subprozess ausführen (von ``jobs.py`` aufgerufen).
+* ``app`` (default): start the Streamlit interface.
+* ``cli``: run the pipeline as a subprocess (called from ``jobs.py``).
 
-Config und Netze werden beim ersten Start aus dem Bundle in einen
-dauerhaften Datenordner kopiert (``IGES_ZU_KLANG_ROOT``). Dort liegen auch
-die Ergebnisse — das temporäre PyInstaller-Verzeichnis wird beim Beenden
-gelöscht.
+On first launch, the config and meshes are copied from the bundle into a
+persistent data folder (``KLANGKULISSE_ROOT``). The results are stored there
+as well — the temporary PyInstaller directory is deleted on exit.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ import sys
 from pathlib import Path
 
 MODE_ENV = "KLANGKULISSE_MODE"
-ROOT_ENV = "IGES_ZU_KLANG_ROOT"
+ROOT_ENV = "KLANGKULISSE_ROOT"
 DEV_MODE_ENV = "STREAMLIT_GLOBAL_DEVELOPMENT_MODE"
 DATA_DIR_NAME = "KlangKulisseEsstisch"
 
@@ -52,8 +51,8 @@ def _data_root(bundle: Path) -> Path:
 
 
 def _prepare_data_root(bundle: Path, root: Path) -> None:
-    """Config/Netze aus dem Bundle kopieren, ohne bestehende Dateien zu überschreiben."""
-    for name in ("config", "assets"):
+    """Copy config/meshes from the bundle without overwriting existing files."""
+    for name in ("config", "data"):
         src = bundle / name
         dst = root / name
         if not src.is_dir() or src.resolve() == dst.resolve():
@@ -69,7 +68,7 @@ def _prepare_data_root(bundle: Path, root: Path) -> None:
 
 
 def _free_port() -> int:
-    """Port suchen, auf den der Browser wirklich zugreifen kann."""
+    """Find a port that the browser can actually reach."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("", 0))
         return int(sock.getsockname()[1])
@@ -80,14 +79,14 @@ def main() -> int:
     root = _data_root(bundle)
     _prepare_data_root(bundle, root)
     os.environ[ROOT_ENV] = str(root)
-    # Im Bundle liegt streamlit nicht in site-packages; ohne diese Variable
-    # denkt Streamlit, es laufe im Dev-Modus und oeffnet Port 3000 (Vite),
-    # wo kein Server lauscht -> "Verbindung verweigert".
+    # In the bundle, streamlit is not in site-packages; without this variable,
+    # Streamlit thinks it is running in development mode and opens port 3000 (Vite),
+    # where no server is listening -> "connection refused".
     os.environ[DEV_MODE_ENV] = "false"
 
     if os.environ.get(MODE_ENV, "app").lower() == "cli":
-        # Die EXE wird von jobs.py mit "run ..." aufgerufen. Kein Streamlit-Start.
-        from iges_zu_klang.cli import main as cli_main
+        # The executable is called by jobs.py with "run ...". No Streamlit startup.
+        from klangkulisse.app.cli import main as cli_main
 
         return int(cli_main())
 
@@ -98,7 +97,7 @@ def main() -> int:
     app = bundle / "app.py"
     if not app.is_file():
         raise FileNotFoundError(
-            f"app.py fehlt im Bundle ({app}). Der Build muss app.py mit --add-data einbetten."
+            f"app.py is missing from the bundle ({app}). The build must embed app.py with --add-data."
         )
     port = _free_port()
     sys.argv = [

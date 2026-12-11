@@ -1,0 +1,1 @@
+"""Structural modal analysis."""

@@ -1,14 +1,14 @@
-"""Erzeugt die einzigen beiden Input-Dateien: zwei Gmsh-Meshs.
+"""Generate the only two input files: two Gmsh meshes.
 
     uv run python scripts/create_mesh.py
 
-    assets/mesh/teller.msh
-    assets/mesh/loeffel.msh
+    data/meshes/teller.msh
+    data/meshes/loeffel.msh
 
-Beide Dateien enthalten:
-  - Volumenelemente (C3D10, ElementOrder 2)
-  - Physical Groups: SOLID_*, FIX_*, ACOUSTIC_*
-Dies sind exakt die Dateien, die spaeter gerechnet und visualisiert werden.
+Both files contain:
+  - Volume elements (C3D10, ElementOrder 2)
+  - Physical groups: SOLID_*, FIX_*, ACOUSTIC_*
+These are exactly the files that are later solved and visualized.
 """
 
 from __future__ import annotations
@@ -27,10 +27,10 @@ from geometry_shapes import (
     build_teller_real,
 )
 
-from iges_zu_klang.gmsh_compat import ensure_gmsh_ready
+from klangkulisse.geometry.gmsh_setup import ensure_gmsh_ready
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "assets" / "mesh"
+OUT = ROOT / "data" / "meshes"
 
 
 def _write_mesh(
@@ -47,13 +47,13 @@ def _write_mesh(
 
     volumes = gmsh.model.getEntities(3)
     if len(volumes) != 1:
-        raise RuntimeError(f"{name}: genau ein Volumen erwartet, gefunden {len(volumes)}")
+        raise RuntimeError(f"{name}: expected exactly one volume, found {len(volumes)}")
     vol_tag = volumes[0][1]
     faces = gmsh.model.getBoundary([(3, vol_tag)], oriented=False)
 
     fix_tags = [f[1] for f in faces if fix_faces_fn(gmsh, f)]
     if not fix_tags:
-        raise RuntimeError(f"{name}: keine Fixierungsflaeche gefunden")
+        raise RuntimeError(f"{name}: no fixed surface found")
 
     prefix = name.upper()
     gmsh.model.addPhysicalGroup(3, [vol_tag], name=f"SOLID_{prefix}")
@@ -80,7 +80,7 @@ def _teller_fix(gmsh, face) -> bool:
 
 
 def _teller_real_fix(gmsh, face) -> bool:
-    """Nur die Unterseite des Fussrings wird federnd gelagert."""
+    """Only the underside of the foot ring is elastically supported."""
     bb = gmsh.model.getBoundingBox(*face)
     z_bottom = -H_TELLER_REAL / 2.0 - FUSS_HOEHE_REAL
     return bb[5] <= z_bottom + 1e-5 and (bb[3] - bb[0]) > 0.10

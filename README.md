@@ -1,12 +1,11 @@
-# iges-zu-klang
+# KlangKulisseEsstisch
 
 Akustiksimulation „Teller und Löffel": vom Mesh zur WAV.
 
-> **Hinweis:** Der Workflow ist aktuell auf **Mesh-Input umgestellt**. IGES/STEP werden vorerst nicht mehr unterstützt.
+> **Eingabe:** Ausschliesslich die Gmsh-Meshs unter `data/meshes/`. Die früheren
+> IGES/STEP-Generatoren und Visualisierungen wurden entfernt.
 
-Plan und Arbeitspakete: [`Projektplan_Vom_IGES-Modell_zum_Klang.md`](Projektplan_Vom_IGES-Modell_zum_Klang.md)
-
-Detaillierte Ablauf-Dokumentation: [`docs/ablauf/README.md`](docs/ablauf/README.md)
+Detaillierte Ablauf-Dokumentation: [`docs/workflow/README.md`](docs/workflow/README.md)
 
 > **Naming:** Im Code und in der Config heisst der zweite Körper aus
 > Kompatibilitätsgründen weiterhin `messer` (z. B. `geometry.messer`,
@@ -18,9 +17,29 @@ Detaillierte Ablauf-Dokumentation: [`docs/ablauf/README.md`](docs/ablauf/README.
 
 ```bash
 uv sync
-uv run iges-zu-klang run     # Rechnung -> outputs/mvp/mvp_plate.wav
+uv run klangkulisse run     # Rechnung -> outputs/mvp/mvp_plate.wav
 uv run pytest -q             # schnelle Unit-/Smoke-Tests
 uv run pytest -m slow -q     # zusätzlich der langsame End-to-End-Lauf
+```
+
+## Projektstruktur
+
+```
+KlangKulisseEsstisch/
+├── app.py                    # Streamlit-Einstieg (bleibt bewusst im Root)
+├── src/klangkulisse/
+│   ├── config.py, pipeline.py
+│   ├── geometry/             # Szene, Mesh-Input, Gmsh-Setup
+│   ├── fem/                  # Modalanalyse (scikit-fem)
+│   ├── acoustics/            # BEM, Schalldruck, WAV-Export
+│   ├── contact/              # Halbsinuspuls, dynamischer Kontakt
+│   └── app/                  # Frontend, CLI, Hintergrund-Jobs
+├── config/                   # YAML-Konfiguration
+├── data/meshes/              # versionierte Gmsh-Eingaben
+├── docs/                     # Ablauf-Dokumentation, Annahmen
+├── scripts/                  # Mesh-Erzeugung, Visualisierung
+├── tests/
+└── outputs/                  # generierte Ergebnisse (gitignoriert)
 ```
 
 ## Die Eingangsdaten
@@ -29,8 +48,8 @@ Zwei Gmsh-Meshs, je ein Körper, beide mit benannten Physical Groups:
 
 | Datei | Inhalt |
 |---|---|
-| `assets/mesh/teller.msh` | 4.536 C3D10-Volumenelemente, 3.112 Oberflächendreiecke |
-| `assets/mesh/loeffel.msh` | Laffe (hohl) + verjüngter Stiel, 1.286 Oberflächendreiecke |
+| `data/meshes/teller.msh` | 4.536 C3D10-Volumenelemente, 3.112 Oberflächendreiecke |
+| `data/meshes/loeffel.msh` | Laffe (hohl) + verjüngter Stiel, 1.286 Oberflächendreiecke |
 
 Groups: `SOLID_TELLER`, `FIX_TELLER`, `ACOUSTIC_TELLER`, `SOLID_LOEFFEL`, `FIX_LOEFFEL`, `ACOUSTIC_LOEFFEL`.
 
@@ -45,14 +64,14 @@ uv run python scripts/create_mesh.py
 ### Realistischer Teller (21 cm)
 
 Aus deinem Scan und dem Seitenfoto wurde ein zweites Teller-Mesh erzeugt:
-`assets/mesh/teller_real.msh` mit **Radius 0,105 m**, flacher Mulde,
+`data/meshes/teller_real.msh` mit **Radius 0,105 m**, flacher Mulde,
 hochgezogenem Lippenrand und Fussring (0,056–0,067 m). Es hat 9.065
 Volumenelemente und 6.000 akustische Dreiecke. Die zugehörige Konfiguration
 ist `config/config_real.yaml` (Output nach `outputs/real_plate/`):
 
 ```bash
 uv run python scripts/create_mesh.py --real-teller
-uv run iges-zu-klang run --config config/config_real.yaml
+uv run klangkulisse run --config config/config_real.yaml
 ```
 
 Damit rechnet die Modalanalyse mit der **echten Tellergrösse** statt des
@@ -65,7 +84,7 @@ dem 8-kHz-Bandlimit), der Löffel bleibt bei 24 Moden (bis 29 kHz). Der BEM-Lauf
 ergibt am Mikrofon **1,953 Pa Spitze / 0,154 Pa RMS**; der WAV-Gain wurde für
 dieses Szenario auf 0,5 gesenkt (0 geclippte Samples).
 Diese Pegel sind weiterhin **modellhaft und unkalibriert** — der Vergleich mit
-der Realaufnahme (AP-12) steht noch aus. Die Punktwolken aus Scaniverse
+der Realaufnahme (Validierung) steht noch aus. Die Punktwolken aus Scaniverse
 (`*.ply`) dienen nur als Form-/Massstabsreferenz; sie enthalten keine Dreiecke
 und keine zuverlässige Höheninformation.
 
@@ -106,9 +125,9 @@ Vorschau wird die Verschiebung des nächstgelegenen FEM-Knotens verwendet
 Mit **„Rechnen (Moden + BEM)"** wird die volle Kette gestartet — und zwar genau
 mit dem Kontaktpunkt und dem Placement, die der Szenen-Kontaktfinder bestimmt
 hat (nicht mehr mit den hart codierten Werten aus der Config). Die Pipeline läuft
-dafür in einem **separaten Subprozess** (`src/iges_zu_klang/jobs.py`); die
+dafür in einem **separaten Subprozess** (`src/klangkulisse/app/jobs.py`); die
 Streamlit-Oberfläche pollt dessen Log und zeigt während der mehreren Minuten
-dauerhaft „RECHNUNG LÄUFT" samt aktuellem AP-Schritt und Laufzeit. Die Oberfläche
+dauerhaft „RECHNUNG LÄUFT" samt aktuellem Rechenschritt und Laufzeit. Die Oberfläche
 bleibt bedienbar, ein zweiter Lauf ist gesperrt und kann abgebrochen werden.
 Danach zeigt die App Druckspitze, Impuls, Modenzahl, die WAV-Datei und
 `run_summary.json`. Ändert man Parameter nach dem Rechnen, erscheint ein Hinweis
@@ -122,6 +141,29 @@ Damit das in Streamlit funktioniert, lesen `scene.py` und `mesh_input.py` die
 `.msh`-Dateien über **meshio** statt über Gmsh (`signal.signal()` scheitert in
 Worker-Threads).
 
+### Szenarien und Genauigkeit
+
+Der Tab **„Szenarien"** verwaltet benannte Rechnungen:
+
+- **Neues Szenario anlegen** übernimmt auf Wunsch die aktuelle Ausrichtung
+  (Kontaktpunkt, Löffelrotation, Spalt) oder lässt eigene Werte eingeben.
+- **Genauigkeit pro Szenario:** Akustik-Backend (BEM/Rayleigh), Anzahl der
+  BEM-Frequenzstützstellen, Modenzahlen für Teller und Löffel, Bandgrenze
+  `f_max` und Export-Gain. Diese Werte werden mit dem Szenario gespeichert.
+- Nach **„Szenario anlegen & rechnen"** wird das Szenario unter
+  `outputs/scenarios/<id>/` abgelegt: `scenario.json` (alle Parameter),
+  `config.yaml` (wirksame Konfiguration), `geometry.json` (aufgelöste Szene)
+  sowie Moden, BEM-Response, Druck, WAV und `run_summary.json` im selben
+  Ordner. Ein zweites Szenario überschreibt daher keine Ergebnisse.
+- Im Tab können gespeicherte Szenarien später ausgewählt, mit allen Parametern
+  und Ergebnissen angesehen, erneut berechnet oder gelöscht werden.
+
+Wird ein Szenario mit unveränderten Parametern erneut gerechnet, werden die
+gespeicherten Moden (`modal_*.npz`) und die BEM-Response (`bem_response.npz`)
+über einen Fingerprint wiedererkannt und wiederverwendet. Die teuren Schritte
+(Eigenwertanalyse und die 72 BEM-Frequenzlösungen) entfallen dann. Mit
+`uv run klangkulisse run --no-reuse-cache` kann man den Cache bewusst umgehen.
+
 ## Als einzelne Windows-EXE bauen
 
 Das Git-Repository enthält einen GitHub-Actions-Workflow
@@ -134,7 +176,7 @@ Das Git-Repository enthält einen GitHub-Actions-Workflow
    die ZIP entpacken und `KlangKulisseEsstisch.exe` doppelklicken.
 
 Die EXE startet Streamlit direkt und öffnet den Browser. `config/` und
-`assets/mesh/` sind eingebettet und werden beim ersten Start in den
+`data/meshes/` sind eingebettet und werden beim ersten Start in den
 Datenordner `%LOCALAPPDATA%\KlangKulisseEsstisch` kopiert. Dort liegen auch
 `outputs/` und `run.log` — sie bleiben nach dem Beenden erhalten. **Hinweise:**
 
@@ -142,7 +184,7 @@ Datenordner `%LOCALAPPDATA%\KlangKulisseEsstisch` kopiert. Dort liegen auch
   zum Entpacken (PyInstaller `--onefile`).
 - Bestehende Dateien im Datenordner werden nicht überschrieben (z. B. eigene
   Config-Änderungen). Zum Zurücksetzen den Ordner löschen.
-- Der optionale CalculiX-Pfad (`contact.mode: calculix`, AP-08) ist **nicht**
+- Der optionale CalculiX-Pfad (`contact.mode: calculix`, Kontaktrechnung) ist **nicht**
   enthalten; der Default-Halbsinuspuls funktioniert.
 - Windows-EXEs können nicht unter Linux gebaut werden — dafür ist der
   Windows-Runner in GitHub Actions zuständig.
@@ -155,7 +197,7 @@ Lokal auf einem Windows-Rechner ginge derselbe Build mit:
 uv python install 3.12
 uv sync --python 3.12
 uv pip install pyinstaller pyinstaller-hooks-contrib
-uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEsstisch --add-data "app.py;." --add-data "config;config" --add-data "assets;assets" --paths src --collect-all streamlit --collect-all iges_zu_klang --collect-all meshio --hidden-import gmsh --hidden-import bempp_cl --hidden-import numba --hidden-import skfem scripts/launcher.py
+uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEsstisch --add-data "app.py;." --add-data "config;config" --add-data "data;data" --paths src --collect-all streamlit --collect-all klangkulisse --collect-all meshio --hidden-import gmsh --hidden-import bempp_cl --hidden-import numba --hidden-import skfem scripts/launcher.py
 ```
 
 ## Visualisierung (direkt aus den Meshs)
@@ -164,7 +206,7 @@ uv run pyinstaller --clean --noconfirm --onefile --console --name KlangKulisseEs
 uv run python scripts/visualize_mesh.py
 ```
 
-Erzeugt in `assets/mesh_visualization/`:
+Erzeugt in `outputs/visualization/`:
 
 - `teller.html`, `loeffel.html`, `szenario.html` — interaktiv (Plotly, im Browser drehen/zoomen)
 - `loeffel_draufsicht.html`, `szenario_draufsicht.html` — Draufsicht
@@ -172,12 +214,12 @@ Erzeugt in `assets/mesh_visualization/`:
 
 ## Ablauf des Laufs
 
-1. **AP-00** Konfiguration laden (`config/config.yaml`, `config/materials.yaml`)
-2. **AP-01/03/04** `mesh_input.build_acoustic_surfaces()` liest beide `.msh` und erzeugt die akustischen Flächennetze
-3. **AP-05/06** scikit-fem rechnet **24 massennormierte Moden** pro Körper auf genau denselben Netzen (C3D10/P2, `eigsh`); Teller **elastisch auf dem Fußring gelagert**, höher frequent gedämpft. Die Moden werden kompakt als `modal_*.npz` plus kleine JSON-Zusammenfassung gespeichert.
-4. **AP-07** Halbsinuskraftpuls (J = 1 mN·s, τ = 0,15 ms in der Mitte, kürzer nahe Rand)
-5. **AP-09/10** bempp-cl BEM auf beiden Körpern in einem Außenraum (72 Stützstellen)
-6. **AP-11** WAV-Export mit gemeinsamem Gain (0,9)
+1. **Konfiguration** Konfiguration laden (`config/config.yaml`, `config/materials.yaml`)
+2. **Geometrie/03/04** `mesh_input.build_acoustic_surfaces()` liest beide `.msh` und erzeugt die akustischen Flächennetze
+3. **Modalanalyse** scikit-fem rechnet **24 massennormierte Moden** pro Körper auf genau denselben Netzen (C3D10/P2, `eigsh`); Teller **elastisch auf dem Fußring gelagert**, höher frequent gedämpft. Die Moden werden kompakt als `modal_*.npz` plus kleine JSON-Zusammenfassung gespeichert.
+4. **Kontaktpuls** Halbsinuskraftpuls (J = 1 mN·s, τ = 0,15 ms in der Mitte, kürzer nahe Rand)
+5. **Luftschall** bempp-cl BEM auf beiden Körpern in einem Außenraum (72 Stützstellen)
+6. **Audio-Export** WAV-Export mit gemeinsamem Gain (0,9)
 
 Aktuelle Ergebnisse (letzter Referenzlauf):
 
@@ -191,25 +233,25 @@ Aktuelle Ergebnisse (letzter Referenzlauf):
 Hinweis: `pressure.npz['spectrum']` ist das **diskrete** NumPy-`rfft` (Pa), nicht
 Pa/Hz; die Ruecktransformation mit `irfft` ist damit konsistent. Das BEM-Spektrum
 ist auf 8 kHz bandbegrenzt und ab 6,8 kHz weich ausgeblendet. Der absolute Pegel
-ist modellhaft und nicht kalibriert (siehe `config/assumptions.md`).
+ist modellhaft und nicht kalibriert (siehe `docs/assumptions.md`).
 
 ## Solver-Abhängigkeiten
 
-Die **Modalanalyse (AP-05/06) läuft komplett in Python** mit `scikit-fem` und
+Die **Modalanalyse (Modalanalyse) läuft komplett in Python** mit `scikit-fem` und
 `scipy.sparse.linalg.eigsh`; `ccx` wird dafür nicht mehr benötigt. Die
 Frequenzen stimmen mit den vorherigen CalculiX-Werten auf < 1 % überein
 (`pytest -m slow`).
 
 `ccx` in `.calculix/bin/ccx` wird nur noch für den optionalen, experimentellen
-AP-08-Kontaktpfad benötigt (`contact.mode: calculix`). `pygccx` bleibt dafür
+Kontaktrechnung-Kontaktpfad benötigt (`contact.mode: calculix`). `pygccx` bleibt dafür
 als Abhängigkeit installiert.
 
 ## Offene Punkte
 
-- AP-08 (dynamische Kontaktrechnung): Input-Deck und Konfiguration korrigiert, aber weiterhin experimentell → Default bleibt Halbsinus.
-- AP-12 (Messkampagne/Kalibrierung) fehlt; Dämpfung, Kontakt und Pegel bleiben Annahmen.
+- Kontaktrechnung (dynamische Kontaktrechnung): Input-Deck und Konfiguration korrigiert, aber weiterhin experimentell → Default bleibt Halbsinus.
+- Validierung (Messkampagne/Kalibrierung) fehlt; Dämpfung, Kontakt und Pegel bleiben Annahmen.
 - Placement des Löffels relativ zum Teller steht in `config/config.yaml` (`geometry.placement`, 0,5 mm Spalt).
 
 ## Hinweis zu Gmsh unter Fedora
 
-Das Python-Paket `gmsh` braucht `libGLU.so.1`. Eine lokale Kopie liegt in `.local-libs/`; `src/iges_zu_klang/gmsh_compat.py` lädt sie vor dem Import.
+Das Python-Paket `gmsh` braucht `libGLU.so.1`. Eine lokale Kopie liegt in `.local-libs/`; `src/klangkulisse/gmsh_setup.py` lädt sie vor dem Import.

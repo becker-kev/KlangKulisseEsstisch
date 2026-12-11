@@ -1,4 +1,4 @@
-"""Regressionstests fuer Kontaktpunkt, Placement und kompakte Modendaten."""
+"""Regression tests for the contact point, placement, and compact modal data."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ import json
 import numpy as np
 import pytest
 
-from iges_zu_klang import mesh_input, modal
-from iges_zu_klang.config import load_config, output_path, validate_config
-from iges_zu_klang.mesh_input import _euler_matrix
-from iges_zu_klang.scene import Surface, _closest_on_triangles
+from klangkulisse.fem import modal
+from klangkulisse.geometry import mesh_input
+from klangkulisse.config import load_config, output_path, validate_config
+from klangkulisse.geometry.mesh_input import _euler_matrix
+from klangkulisse.geometry.scene import Surface, _closest_on_triangles
 
 
 def _brute_closest_on_triangle(
@@ -95,7 +96,7 @@ def test_mode_vector_world_applies_spoon_placement():
         "kind": "fem3d",
         "body": "messer",
         "fem_points": points.tolist(),
-        "fem_disp": points.tolist(),  # lineares Feld u(x)=x
+        "fem_disp": points.tolist(),  # linear field u(x)=x
     }
     placement = {
         "loeffel_translation_m": [0.1, -0.05, 0.2],
@@ -144,7 +145,7 @@ def test_save_and_load_compact_modal_modes(tmp_path):
 
 
 def test_real_plate_mesh_and_config():
-    """Realistischer Teller: 21 cm, Mulde, Lippenrand, Fussring."""
+    """Realistic plate: 21 cm, depression, lip rim, foot ring."""
     cfg = load_config("config/config_real.yaml")
     assert cfg["geometry"]["plate"]["radius_m"] == pytest.approx(0.105)
     assert cfg["geometry"]["support"]["inner_radius_m"] == pytest.approx(0.056)
@@ -159,7 +160,7 @@ def test_real_plate_mesh_and_config():
 
 
 def test_cli_geom_option_is_forwarded(monkeypatch, tmp_path):
-    from iges_zu_klang import cli
+    from klangkulisse.app import cli
 
     geom = {"contact_point_m": [0.0, 0.0, 0.001], "placement": {}}
     geom_path = tmp_path / "geom.json"

@@ -1,4 +1,4 @@
-"""Schnelle Unit-Tests fuer Geometrie, Orientierung und Konfiguration."""
+"""Fast unit tests for geometry, orientation, and configuration."""
 
 from __future__ import annotations
 
@@ -7,10 +7,12 @@ import copy
 import numpy as np
 import pytest
 
-from iges_zu_klang import contact_dynamic, mesh_input, modal
-from iges_zu_klang.bem import apply_band_limit
-from iges_zu_klang.config import load_config, output_path, validate_config
-from iges_zu_klang.pipeline import build_geometry
+from klangkulisse.contact import contact_dynamic
+from klangkulisse.fem import modal
+from klangkulisse.geometry import mesh_input
+from klangkulisse.acoustics.bem import apply_band_limit
+from klangkulisse.config import load_config, output_path, validate_config
+from klangkulisse.pipeline import build_geometry
 
 
 def _cfg_in_tmp(tmp_path):
@@ -27,11 +29,11 @@ def test_orientation_signed_volume_and_element_count(tmp_path):
     teller = dict(np.load(output_path(cfg, "acoustic_surface_full.npz")))
     messer = dict(np.load(output_path(cfg, "messer_surface_full.npz")))
 
-    # Volumenzahl aus dem Mesh (C3D10: 10 Knoten pro Element).
+    # Volume count from the mesh (C3D10: 10 nodes per element).
     assert meta["bodies"]["teller"]["n_volume_elements"] == 4536
     assert meta["bodies"]["loeffel"]["n_volume_elements"] == 1755
 
-    # Nach aussen orientierte geschlossene Flaechen haben positives Volumen.
+    # Outward-oriented closed surfaces have positive volume.
     v_teller = mesh_input._signed_volume(teller["vertices"], teller["elements"])
     v_messer = mesh_input._signed_volume(messer["vertices"], messer["elements"])
     assert v_teller == pytest.approx(1.3248e-4, rel=0.02)
@@ -56,14 +58,14 @@ def test_placement_gap(tmp_path):
     gap = float(cfg["geometry"]["messer"]["gap_m"])
     assert spoon_bottom - plate_top == pytest.approx(gap, abs=1e-5)
 
-    # Kein Laffen-Knoten darf innerhalb des Plattenzylinders liegen.
+    # No bowl node may lie inside the plate cylinder.
     xy = np.hypot(messer["vertices"][:, 0], messer["vertices"][:, 1])
     inside = (xy <= cfg["geometry"]["plate"]["radius_m"]) & (
         messer["vertices"][:, 2] <= plate_top
     )
     assert not inside.any()
 
-    # Kontaktpunkte: Teller oben, Loeffel am tiefsten Punkt der Laffe.
+    # Contact points: plate on top, spoon at the lowest point of the bowl.
     assert geom["contact_points_m"]["teller"][2] == pytest.approx(plate_top)
     assert geom["contact_points_m"]["messer"][0] == pytest.approx(0.0, abs=1e-3)
     assert geom["contact_points_m"]["messer"][2] == pytest.approx(
@@ -88,12 +90,12 @@ def test_band_limit():
     freqs = np.array([0.0, 100.0, 7000.0, 6500.0, 8000.0, 9000.0])
     spectrum = np.ones(len(freqs), dtype=complex)
     out = apply_band_limit(spectrum, freqs, 8000.0, 0.85)
-    assert out[0] == 1  # DC wird spaeter separat auf 0 gesetzt
+    assert out[0] == 1  # DC is later set to 0 separately
     assert out[1] == pytest.approx(1.0)  # 100 Hz
     assert out[3] == pytest.approx(1.0)  # 6500 Hz < taper0 = 6800 Hz
-    assert 0.0 < out[2].real < 1.0  # 7000 Hz im Ausblendbereich
+    assert 0.0 < out[2].real < 1.0  # 7000 Hz in the taper region
     assert out[4] == 0.0  # f_max
-    assert out[5] == 0.0  # ueber f_max
+    assert out[5] == 0.0  # above f_max
 
 
 def test_ap08_initial_condition_syntax(tmp_path):
@@ -143,7 +145,7 @@ def test_modal_cache_clear():
 
 
 def test_discrete_spectrum_roundtrip():
-    """pressure.npz['spectrum'] ist ein diskretes rfft, kein Pa/Hz."""
+    """pressure.npz['spectrum'] is a discrete rfft, not Pa/Hz."""
     fs = 48000
     t = np.arange(1200) / fs
     p = np.sin(2 * np.pi * 440 * t) + 0.3 * np.sin(2 * np.pi * 3131 * t)
@@ -153,7 +155,7 @@ def test_discrete_spectrum_roundtrip():
 
 
 def test_mode_shape_3d_matches_mode_vector():
-    """Mit z verwendet mode_shape die echte 3D-Interpolation."""
+    """With z, mode_shape uses the real 3D interpolation."""
     points = np.array(
         [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
         dtype=float,

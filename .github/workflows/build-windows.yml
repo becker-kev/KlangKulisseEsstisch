@@ -33,10 +33,10 @@ jobs:
           --name KlangKulisseEsstisch
           --add-data "app.py;."
           --add-data "config;config"
-          --add-data "assets;assets"
+          --add-data "data;data"
           --paths src
           --collect-all streamlit
-          --collect-all iges_zu_klang
+          --collect-all klangkulisse
           --collect-all meshio
           --hidden-import gmsh
           --hidden-import bempp_cl

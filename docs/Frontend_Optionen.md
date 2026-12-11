@@ -17,7 +17,7 @@ sind keine Anleitung zum Anlegen einer zweiten App.
 | Druckfeld-Schnitt | BEM-Potentialoperatoren auf 2D-Raster (neu berechnen) | Abstrahlung raeumlich sehen |
 | Mikrofon | Position + WAV | Hoerprobe direkt im Browser |
 | Variantenvergleich | mehrere Output-Verzeichnisse | Formeffekt beurteilen |
-| Annahmen | `config/assumptions.md`, `config/config.yaml` | Transparenz |
+| Annahmen | `docs/assumptions.md`, `config/config.yaml` | Transparenz |
 
 ## 2. Optionen im Vergleich
 
@@ -34,7 +34,7 @@ sind keine Anleitung zum Anlegen einer zweiten App.
 
 ```mermaid
 graph LR
-  A[config/*.yaml] --> B[uv run iges-zu-klang run]
+  A[config/*.yaml] --> B[uv run klangkulisse run]
   B --> C[outputs/mvp/*.npz, *.json, *.wav]
   C --> D[Streamlit App]
   D --> E[3D: Plotly Mesh3d / PyVista]
@@ -103,8 +103,8 @@ elif mode == "Hoerprobe":
 
 | Parameter | Formel / Effekt | Quelle |
 |---|---|---|
-| Pulsdauer tau | Nullstelle bei `f = 1/(2 tau)`; kuerzer → mehr Hoehen | AP-07 |
-| Gain | `dBFS = 20 log10(gain · p_peak / 32768)` | AP-11 |
+| Pulsdauer tau | Nullstelle bei `f = 1/(2 tau)`; kuerzer → mehr Hoehen | Kontaktpuls |
+| Gain | `dBFS = 20 log10(gain · p_peak / 32768)` | Audio-Export |
 | Mikrofonabstand | `p ~ 1/R`, Laufzeit `R/c0` | Rayleigh/BEM |
 | Moden-Frequenz | `f ~ h` (Plattendicke), `~1/r²` (Radius) | Plattentheorie |
 | Daempfung zeta | Nachklangzeit `t_60 ≈ 3/(zeta · f)` (ta 20 dB: `~2/(zeta·f)`) | Modenlehre |
@@ -113,7 +113,7 @@ Solche „Quick What-if" koennen mit NumPy in Millisekunden passieren — ideal 
 
 ## 6. Einschränkungen des Frontends
 
-- Zeigt nur **Modellergebnisse**, keine Messung — Validierung (AP-12) fehlt.
+- Zeigt nur **Modellergebnisse**, keine Messung — Validierung (Validierung) fehlt.
 - 3D-Qualitaet haengt am Netz (DP0-Dreiecke); keine echte CAD-Darstellung.
 - Kein Echtzeit-Solver; eine Neuberechnung (24 Moden + BEM) dauert mehrere Minuten.
 - BEM-Druckfeld braucht zusaetzliche Potentialauswertung auf einem Raster (Rechenzeit).

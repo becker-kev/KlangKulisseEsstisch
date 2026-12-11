@@ -528,7 +528,7 @@ wheels = [
 ]
 
 [[package]]
-name = "iges-zu-klang"
+name = "klangkulisse"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

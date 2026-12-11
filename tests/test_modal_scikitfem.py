@@ -1,11 +1,11 @@
-"""Plausibilitätstest der scikit-fem Modalanalyse.
+"""Plausibility test of the scikit-fem modal analysis.
 
-Der Teller ist jetzt elastisch auf dem Fussring gelagert (früher: starr
-eingespannt); daher wird seine Grundfrequenz nicht mehr gegen die alten
-CalculiX-Werte geprüft, sondern gegen den physikalisch sinnvollen Bereich
-zwischen gelagerter (~317 Hz) und eingespannter (~488 Hz) Platte.
-Der Löffel bleibt am Stiel eingespannt und wird weiterhin gegen die
-CalculiX-Referenz verglichen.
+The plate is now elastically supported on the foot ring (previously: rigidly
+clamped); therefore its fundamental frequency is no longer checked against the
+old CalculiX values, but against the physically plausible range between a
+supported (~317 Hz) and a clamped (~488 Hz) plate.
+The spoon remains clamped at the handle and is still compared against the
+CalculiX reference.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import copy
 import numpy as np
 import pytest
 
-from iges_zu_klang import fem_modal
-from iges_zu_klang.config import load_config, load_materials, output_path
+from klangkulisse.fem import fem_modal
+from klangkulisse.config import load_config, load_materials, output_path
 
 MESSER_REFERENCE_HZ = [81.2, 193.9, 778.5, 879.3, 1783.2, 2370.5, 4585.4, 5305.3]
 
@@ -33,16 +33,16 @@ def test_scikit_fem_plausibility(tmp_path):
         assert all(f > 0 for f in frequencies)
         assert frequencies == sorted(frequencies)
 
-    # Teller: elastische Lagerung zwischen "gelagert" und "eingespannt".
+    # Plate: elastic support between "supported" and "clamped".
     assert 300.0 < modes["teller"][0]["frequency_hz"] < 500.0
 
-    # Löffel: weiterhin starr am Stiel, alte Referenz gilt.
+    # Spoon: still rigidly clamped at the handle, old reference applies.
     for got, want in zip(
         [m["frequency_hz"] for m in modes["messer"][:8]], MESSER_REFERENCE_HZ
     ):
         assert abs(got - want) / want < 0.01
 
-    # Massennormierung und Interface-Format.
+    # Mass normalization and interface format.
     for body in ("teller", "messer"):
         mode = modes[body][0]
         assert mode["kind"] == "fem3d"

@@ -1,7 +1,7 @@
 [project]
-name = "iges-zu-klang"
+name = "klangkulisse"
 version = "0.1.0"
-description = "Open-Source-Workflow: vom IGES-Modell zur WAV (Akustiksimulation Teller/Messer)"
+description = "Open-source workflow from a plate/spoon mesh to WAV audio"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -33,7 +33,7 @@ build-backend = "hatchling.build"
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-include = ["src/iges_zu_klang", "config", "assets"]
+include = ["src/klangkulisse", "config", "data"]
 sources = ["src"]
 
 [tool.pytest.ini_options]
@@ -50,4 +50,4 @@ target-version = "py311"
 select = ["E", "F", "I"]
 
 [project.scripts]
-iges-zu-klang = "iges_zu_klang.cli:main"
+klangkulisse = "klangkulisse.app.cli:main"

@@ -1,4 +1,4 @@
-# AP-00: Materialkatalog (Annahmen, wenn nicht gemessen)
+# Material catalogue (assumptions where not measured)
 teller:
   material: porzellan_annahme
   density_kg_m3: 2400.0

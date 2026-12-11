@@ -1,0 +1,1 @@
+"""Impact force models."""
